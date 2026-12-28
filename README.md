@@ -24,7 +24,7 @@ mixjail puts the program in a network namespace instead. The only interface ther
 3. **Ways around the mixnet**: loopback, the local network, Unix sockets, binding to the physical card, STUN over UDP, a child process with an empty environment, and a request after the mixnet connection is cut. Each attempt also runs outside the jail, where it has to work. Otherwise its failure inside would prove nothing.
 4. **Latency** for five BNB Chain requests, with and without the mixnet: BSC testnet and mainnet, opBNB, and the MegaFuel paymaster.
 
-`mixjail report -- PROGRAM` also runs your program and lists its connections. The command ends with code 1 if any check fails, so it can guard a CI job. [This repository's own workflow](.github/workflows/check.yml) does that on a fresh GitHub machine, and each run has its report on its summary page.
+`mixjail report -- PROGRAM` also runs your program and lists its connections. The command ends with code 1 if any check fails, so it can guard a CI job. [This repository's own workflow](.github/workflows/check.yml) does that on a fresh GitHub machine, and each run has its report on its summary page. [Here is one](docs/routing-report.md).
 
 ## BNB Chain example
 
@@ -37,7 +37,7 @@ mixjail run -- python examples/register_agent.py
 
 ## Install
 
-Download `mixjail-linux-x86_64` from the latest [workflow run](https://github.com/draconitic-labs/mixjail/actions/workflows/check.yml), or build it:
+Download `mixjail-linux-x86_64` from the [latest release](https://github.com/draconitic-labs/mixjail/releases/latest) (it needs glibc 2.39 or later), or build it:
 
 ```sh
 cargo install --git https://github.com/draconitic-labs/mixjail
@@ -66,10 +66,14 @@ sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
 `mixjail` joins the mixnet with [`nym-sdk`](https://crates.io/crates/nym-sdk) and gets an address from an exit's IP packet router. It then starts itself again as a small, single-threaded process, which creates the user, network and mount namespaces, sets up the tunnel device, passes it back over a socket, drops every capability and becomes your program. The first process carries packets between the tunnel device and the mixnet. It drops packets to local addresses, and packets from the exit that answer nothing.
 
+The mixnet loses and reorders messages. The packet stream in `nym-sdk` 4.0.0 waits for a lost message until 8 MiB has piled up, which looks like a dead exit ([nymtech/nym#7400](https://github.com/nymtech/nym/issues/7400), fixed for the next release). mixjail passes packets on as they arrive and leaves the rest to TCP. It counts an exit as working once a ping has come back through it. If one goes silent later, another takes over: the jail keeps its address, and open connections are reset so that programs retry at once.
+
 | File | |
 |---|---|
 | [`src/jail.rs`](src/jail.rs) | namespaces, tunnel device, dropping privileges |
-| [`src/tunnel.rs`](src/tunnel.rs) | tunnel device to mixnet and back |
+| [`src/tunnel.rs`](src/tunnel.rs) | tunnel device to mixnet and back, and changing exits |
+| [`src/exit.rs`](src/exit.rs) | client for an exit's IP packet router |
+| [`src/packet.rs`](src/packet.rs) | reading and readdressing packets |
 | [`src/flows.rs`](src/flows.rs) | what was sent where |
 | [`src/probe.rs`](src/probe.rs) | attempts to get out |
 | [`src/suite.rs`](src/suite.rs), [`src/report.rs`](src/report.rs) | the report |
