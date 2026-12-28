@@ -62,7 +62,7 @@ main a:not(.btn):hover, .foot a:hover { text-decoration-color: transparent; }
 .session b { font-weight: inherit; border-bottom: var(--rule-hair) solid var(--color-rule-2); }
 .agent__text p { margin-top: var(--space-lg); color: var(--color-ink-2); }
 
-.speed { padding-bottom: var(--section-gap); }
+.speed { padding-bottom: var(--section-gap-l); }
 .dims { margin: 0; }
 .dims > div { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 6fr) 7rem 9rem; gap: var(--gap-columns); align-items: center; min-height: 72px; border-top: var(--rule-hair) solid var(--color-rule-2); }
 .dims > div:last-child { border-bottom: var(--rule-hair) solid var(--color-rule-2); }
