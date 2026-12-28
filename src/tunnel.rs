@@ -1,5 +1,7 @@
 //! Carries packets between the jail's tunnel device and the mixnet.
 
+#[cfg(feature = "mixnet")]
+use crate::exit::Exit;
 use crate::flows::Flows;
 use crate::packet;
 use std::io;
@@ -21,7 +23,7 @@ pub const MTU: u16 = 1280;
 /// The way out. There is no variant that uses the ordinary network.
 pub enum Link {
     #[cfg(feature = "mixnet")]
-    Mixnet(Box<nym_sdk::ipr_wrapper::IpMixStream>),
+    Mixnet(Box<Exit>),
     #[cfg_attr(feature = "mixnet", allow(dead_code))]
     Sealed,
 }
@@ -35,8 +37,9 @@ impl Link {
     pub async fn connect(exit: Option<&str>) -> Result<Link, String> {
         let mut why = String::new();
         for _ in 0..6 {
-            match timeout(Duration::from_secs(45), Self::join(exit)).await {
-                Ok(Ok(mut link)) => {
+            match timeout(Duration::from_secs(45), Exit::join(exit)).await {
+                Ok(Ok(joined)) => {
+                    let mut link = Link::Mixnet(Box::new(joined));
                     if link.answers().await {
                         return Ok(link);
                     }
@@ -49,19 +52,6 @@ impl Link {
             eprintln!("mixjail: trying again: {why}");
         }
         Err(format!("cannot join the mixnet: {why}"))
-    }
-
-    #[cfg(feature = "mixnet")]
-    async fn join(exit: Option<&str>) -> Result<Link, String> {
-        use nym_sdk::ipr_wrapper::IpMixStream;
-        let stream = match exit {
-            Some(address) => {
-                let address = address.parse().map_err(|e| format!("bad exit address: {e}"))?;
-                IpMixStream::new_with_ipr(address).await
-            }
-            None => IpMixStream::new().await,
-        };
-        stream.map(|s| Link::Mixnet(Box::new(s))).map_err(|e| e.to_string())
     }
 
     #[cfg(feature = "mixnet")]
@@ -96,7 +86,7 @@ impl Link {
     fn address(&self) -> Ipv4Addr {
         match self {
             #[cfg(feature = "mixnet")]
-            Link::Mixnet(s) => s.allocated_ips().ipv4,
+            Link::Mixnet(exit) => exit.address,
             Link::Sealed => ADDRESS,
         }
     }
@@ -104,11 +94,7 @@ impl Link {
     async fn send(&mut self, packet: &[u8]) -> Result<(), String> {
         match self {
             #[cfg(feature = "mixnet")]
-            Link::Mixnet(s) => {
-                use nym_ip_packet_requests::codec::MultiIpPacketCodec;
-                let bundle = MultiIpPacketCodec::bundle_one_packet(packet.to_vec().into());
-                s.send_ip_packet(&bundle).await.map_err(|e| e.to_string())
-            }
+            Link::Mixnet(exit) => exit.send(packet).await,
             Link::Sealed => {
                 let _ = packet;
                 Ok(())
@@ -116,19 +102,10 @@ impl Link {
         }
     }
 
-    /// Safe to cancel: the SDK waits at a single point and buffers nothing.
     async fn receive(&mut self) -> Result<Vec<Vec<u8>>, String> {
         match self {
             #[cfg(feature = "mixnet")]
-            Link::Mixnet(s) => match s.handle_incoming().await {
-                Ok(packets) => Ok(packets.iter().map(|p| p.to_vec()).collect()),
-                Err(e) if s.is_connected() => {
-                    eprintln!("mixjail: {e}");
-                    tokio::time::sleep(Duration::from_secs(1)).await;
-                    Ok(Vec::new())
-                }
-                Err(e) => Err(e.to_string()),
-            },
+            Link::Mixnet(exit) => exit.receive().await,
             Link::Sealed => std::future::pending().await,
         }
     }
@@ -136,7 +113,13 @@ impl Link {
     pub async fn close(self) {
         match self {
             #[cfg(feature = "mixnet")]
-            Link::Mixnet(s) => s.disconnect().await,
+            Link::Mixnet(exit) => {
+                if std::env::var_os("MIXJAIL_DEBUG").is_some() {
+                    let c = exit.counts;
+                    eprintln!("mixjail: {} of {} messages came back, {} out of order", c.arrived, c.numbered, c.late);
+                }
+                exit.leave().await
+            },
             Link::Sealed => {}
         }
     }

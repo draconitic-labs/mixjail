@@ -1,5 +1,7 @@
 //! Run any Linux program with the Nym mixnet as its only network.
 
+#[cfg(feature = "mixnet")]
+mod exit;
 mod flows;
 mod jail;
 mod packet;

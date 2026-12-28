@@ -37,6 +37,8 @@ jobs:
       - run: pip install -q bnbagent==0.5.1
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: target/release/mixjail report --show-address -- python examples/register_agent.py
+        env:
+          MIXJAIL_DEBUG: 1
         timeout-minutes: 20
       - if: always()
         run: cat report/routing-report.md >> "$GITHUB_STEP_SUMMARY"

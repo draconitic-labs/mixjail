@@ -11,7 +11,7 @@ repository = "https://github.com/draconitic-labs/mixjail"
 default = ["mixnet"]
 # Without this feature the jail still builds and runs, but it is sealed:
 # every packet the program sends is dropped. The jail tests use that build.
-mixnet = ["dep:nym-sdk", "dep:nym-ip-packet-requests"]
+mixnet = ["dep:nym-sdk", "dep:nym-ip-packet-requests", "dep:nym-lp-data", "dep:nym-http-api-client"]
 
 [dependencies]
 libc = "0.2"
@@ -19,6 +19,8 @@ serde_json = "1"
 tokio = { version = "1.55", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util", "process", "signal"] }
 nym-sdk = { version = "=4.0.0", default-features = false, features = ["tls-ring", "ipr"], optional = true }
 nym-ip-packet-requests = { version = "=4.0.0", optional = true }
+nym-lp-data = { version = "=4.0.0", optional = true }
+nym-http-api-client = { version = "=4.0.0", optional = true }
 
 [profile.release]
 strip = true
