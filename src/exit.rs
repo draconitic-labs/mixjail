@@ -1,9 +1,10 @@
 //! A client for Nym's exits, the IP packet routers.
 //!
-//! The SDK has one, `nym_sdk::ipr_wrapper`, that delivers strictly in order.
-//! A message lost on the way back then holds up every later one until 8 MiB
-//! has piled up. IP copes with loss and reordering by itself, so this client
-//! passes packets on as they arrive.
+//! The one in nym-sdk 4.0.0 delivers strictly in order, so a message lost on
+//! the way back holds up every later one until 8 MiB has piled up. Nym's next
+//! release gives up on a gap after 1.5 seconds (nymtech/nym#7400). IP copes
+//! with loss and reordering by itself, so this client never waits: it passes
+//! packets on as they arrive.
 
 use nym_ip_packet_requests::codec::MultiIpPacketCodec;
 use nym_ip_packet_requests::response_helpers::{
