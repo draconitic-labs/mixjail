@@ -5,6 +5,7 @@
 //! That process builds the namespaces, hands the tunnel device back over a
 //! socket, gives up its privileges and becomes the user's program.
 
+use crate::tunnel::{ADDRESS, MTU};
 use std::ffi::{CStr, CString};
 use std::fs;
 use std::io::{self, Error, Result};
@@ -23,13 +24,13 @@ pub struct Jail {
     pub tun: OwnedFd,
 }
 
-/// Starts `argv` in a new jail that owns the address `ip`.
-pub fn spawn(argv: &[String], ip: Ipv4Addr, mtu: u16, stdin: Stdio, stdout: Stdio) -> Result<Jail> {
+/// Starts `argv` in a new jail.
+pub fn spawn(argv: &[String], stdin: Stdio, stdout: Stdio) -> Result<Jail> {
     let (ours, theirs) = socketpair()?;
     let fd = theirs.as_raw_fd();
     let mut cmd = Command::new("/proc/self/exe");
     cmd.arg("__jail")
-        .args([fd.to_string(), ip.to_string(), mtu.to_string()])
+        .arg(fd.to_string())
         .args(argv)
         .stdin(stdin)
         .stdout(stdout);
@@ -65,10 +66,7 @@ pub fn enter(args: &[String]) -> Error {
     }
 }
 
-fn build(sock: &OwnedFd, args: &[String]) -> Result<std::convert::Infallible> {
-    let [ip, mtu, argv @ ..] = args else { return Err(Error::other("bad __jail arguments")) };
-    let ip: Ipv4Addr = ip.parse().map_err(Error::other)?;
-    let mtu: i32 = mtu.parse().map_err(Error::other)?;
+fn build(sock: &OwnedFd, argv: &[String]) -> Result<std::convert::Infallible> {
     let (program, _) = argv.split_first().ok_or_else(|| Error::other("no program to run"))?;
 
     // SAFETY: plain syscalls with no pointers.
@@ -85,7 +83,7 @@ fn build(sock: &OwnedFd, args: &[String]) -> Result<std::convert::Infallible> {
         "open a tunnel device (on Ubuntu 24.04 and later, see \"Ubuntu\" in the README)",
         open_tun(),
     )?;
-    step("configure the tunnel device", configure(ip, mtu))?;
+    step("configure the tunnel device", configure())?;
     step("close off the host's local services", mounts())?;
 
     send_msg(sock, b"ok", Some(tun.as_raw_fd()))?;
@@ -116,7 +114,7 @@ fn open_tun() -> Result<OwnedFd> {
     Ok(fd)
 }
 
-fn configure(ip: Ipv4Addr, mtu: i32) -> Result<()> {
+fn configure() -> Result<()> {
     // SAFETY: each ioctl below reads one struct of the type it documents.
     let s = check(unsafe { libc::socket(libc::AF_INET, libc::SOCK_DGRAM | libc::SOCK_CLOEXEC, 0) })?;
     let s = unsafe { OwnedFd::from_raw_fd(s) };
@@ -126,11 +124,11 @@ fn configure(ip: Ipv4Addr, mtu: i32) -> Result<()> {
     let _ = fs::write(format!("/proc/sys/net/ipv6/conf/{TUN}/disable_ipv6"), "1");
 
     let mut req = ifreq(TUN);
-    req.ifr_ifru.ifru_addr = sockaddr(ip);
+    req.ifr_ifru.ifru_addr = sockaddr(ADDRESS);
     set(libc::SIOCSIFADDR, &req)?;
     req.ifr_ifru.ifru_netmask = sockaddr(Ipv4Addr::BROADCAST);
     set(libc::SIOCSIFNETMASK, &req)?;
-    req.ifr_ifru.ifru_mtu = mtu;
+    req.ifr_ifru.ifru_mtu = MTU.into();
     set(libc::SIOCSIFMTU, &req)?;
     req.ifr_ifru.ifru_flags = (libc::IFF_UP | libc::IFF_RUNNING) as i16;
     set(libc::SIOCSIFFLAGS, &req)?;

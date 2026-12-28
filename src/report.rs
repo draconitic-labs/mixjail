@@ -15,6 +15,9 @@ use std::time::{Duration, Instant};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::oneshot;
 
+/// Resolvers that the Nym client asks over HTTPS and TLS.
+const ENCRYPTED_DNS: [&str; 4] = ["1.1.1.1:", "1.0.0.1:", "9.9.9.9:", "149.112.112.112:"];
+
 pub struct Options {
     pub exit: Option<String>,
     pub out: std::path::PathBuf,
@@ -44,12 +47,12 @@ pub async fn run(o: Options) -> Result<bool, String> {
     let (host, _listeners) = listen().map_err(io)?;
     let mut argv = vec![exe()?, "__suite".into(), host.to_string()];
     argv.extend(o.program.iter().cloned());
-    let mut jail = jail::spawn(&argv, link.address(), link.mtu(), Stdio::piped(), Stdio::piped()).map_err(io)?;
+    let mut jail = jail::spawn(&argv, Stdio::piped(), Stdio::piped()).map_err(io)?;
 
     let flows = Arc::new(Mutex::new(Flows::default()));
     let (stop, stopped) = oneshot::channel();
     let mut stop = Some(stop);
-    let carrier = tokio::spawn(tunnel::carry(link, jail.tun.try_clone().map_err(io)?, flows.clone(), stopped));
+    let carrier = tokio::spawn(tunnel::carry(link, o.exit, jail.tun.try_clone().map_err(io)?, flows.clone(), stopped));
 
     // What the suite says, in order, with the number of flows seen so far.
     let mut said: BTreeMap<String, Value> = BTreeMap::new();
@@ -80,8 +83,10 @@ pub async fn run(o: Options) -> Result<bool, String> {
         }
     }
     let _ = jail.child.wait();
-    let link = carrier.await.map_err(|e| e.to_string())?.map_err(io)?;
-    link.close().await;
+    let carried = carrier.await.map_err(|e| e.to_string())?.map_err(io)?;
+    if let Some(link) = carried.link {
+        link.close().await;
+    }
     watcher.abort();
 
     // The same, without the jail.
@@ -96,6 +101,7 @@ pub async fn run(o: Options) -> Result<bool, String> {
     let mut r = Report { text: String::new(), pass: true, own_ip: text(&echo_direct["ip"]), show: o.show_address };
     r.write(Findings {
         ready_ms: ready.as_millis(),
+        replaced: carried.replaced,
         own: &own.lock().unwrap(),
         flows: &flows,
         program: &o.program,
@@ -116,6 +122,7 @@ pub async fn run(o: Options) -> Result<bool, String> {
 
 struct Findings<'a> {
     ready_ms: u128,
+    replaced: u32,
     own: &'a BTreeSet<String>,
     flows: &'a Flows,
     program: &'a [String],
@@ -156,6 +163,9 @@ impl Report {
             std::fs::read_to_string("/proc/sys/kernel/osrelease").unwrap_or_default().trim(),
             f.ready_ms
         ));
+        if f.replaced > 0 {
+            self.line(format!("\nAn exit went silent {} time(s) during this report, and another one took over. The jail was offline in between.", f.replaced));
+        }
 
         self.line("\n## 1. Outbound flows\n");
         self.line("Read from the packets that left the jail. All of them went to the mixnet, because the jail has no other way out.\n");
@@ -176,7 +186,9 @@ impl Report {
         self.line("\nClearnet connections, all from mixjail itself, outside the jail:\n");
         self.line("| Destination | Reason |\n|---|---|");
         for peer in f.own {
-            let why = if peer.ends_with(":443") {
+            let why = if ENCRYPTED_DNS.iter().any(|ip| peer.starts_with(ip)) {
+                "Encrypted DNS: the Nym client looks up its own directory's name"
+            } else if peer.ends_with(":443") {
                 "Nym's directory: the list of mix nodes and exits has to be fetched first"
             } else {
                 "The entry gateway: this connection carries the mixnet packets"
@@ -233,13 +245,17 @@ impl Report {
         self.line("\nHow it is enforced: the program runs in a Linux network namespace. Its only interface apart from loopback is a tunnel device that mixjail reads. `/run` is empty, so the host's DNS, D-Bus and container services cannot be asked to connect for it. This covers child processes, UDP and DNS. It is meant for programs that leak by accident. It does not contain a hostile one, which could still write files or talk to a process that listens on a Unix socket elsewhere, such as an X server in `/tmp`.");
 
         self.line("\n## 4. Latency, in milliseconds\n");
-        self.line("Six requests on one connection. The first pays for DNS, TCP and TLS. The other column is the median of the next five.\n");
-        self.line("| Request | First, mixnet | First, direct | Later, mixnet | Later, direct |\n|---|---|---|---|---|");
+        self.line("Six requests on one connection. The first pays for DNS, TCP and TLS. The other column is the median of the rest. The last column says how many of the six were answered through the mixnet.\n");
+        self.line("| Request | First, mixnet | First, direct | Later, mixnet | Later, direct | Answered |\n|---|---|---|---|---|---|");
         let mut timed = 0;
         for ((name, m), d) in f.times.iter().zip(f.direct) {
-            let cell = |v: &Value, k: &str| v[k].as_u64().map_or_else(|| text(&v["error"]).replace(['|', '\n'], " "), |n| n.to_string());
+            let cell = |v: &Value, k: &str| match v[k].as_u64() {
+                Some(n) => n.to_string(),
+                None if v["error"].is_string() => text(&v["error"]).replace('|', " "),
+                None => "no answer".into(),
+            };
             timed += usize::from(m["later"].is_u64() && d["later"].is_u64());
-            self.line(format!("| {name} | {} | {} | {} | {} |", cell(m, "first"), cell(d, "first"), cell(m, "later"), cell(d, "later")));
+            self.line(format!("| {name} | {} | {} | {} | {} | {} |", cell(m, "first"), cell(d, "first"), cell(m, "later"), cell(d, "later"), m["answered"].as_u64().unwrap_or(0)));
         }
         self.verdict(timed >= 3, &format!("{timed} requests timed both ways"), "fewer than three requests were timed both ways");
         let overall = if self.pass { "PASS" } else { "FAIL" };

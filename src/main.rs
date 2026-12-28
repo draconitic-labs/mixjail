@@ -2,6 +2,7 @@
 
 mod flows;
 mod jail;
+mod packet;
 mod probe;
 mod report;
 mod suite;
@@ -85,24 +86,25 @@ async fn command(which: &str, args: &[String]) -> Result<i32, String> {
     if program.is_empty() {
         return Err("no program to run. Try: mixjail run -- curl https://api.ipify.org".into());
     }
-    run(exit.as_deref(), &program, quiet).await
+    run(exit, &program, quiet).await
 }
 
-async fn run(exit: Option<&str>, program: &[String], quiet: bool) -> Result<i32, String> {
+async fn run(exit: Option<String>, program: &[String], quiet: bool) -> Result<i32, String> {
     let io = |e: std::io::Error| e.to_string();
-    let link = tunnel::Link::connect(exit).await?;
-    let jail::Jail { mut child, tun } =
-        jail::spawn(program, link.address(), link.mtu(), Stdio::inherit(), Stdio::inherit()).map_err(io)?;
+    let link = tunnel::Link::connect(exit.as_deref()).await?;
+    let jail::Jail { mut child, tun } = jail::spawn(program, Stdio::inherit(), Stdio::inherit()).map_err(io)?;
 
     // Ctrl-C reaches the program directly. Stay alive until it has ended.
     let _ignored = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::interrupt()).map_err(io)?;
 
     let flows = Arc::new(Mutex::new(flows::Flows::default()));
     let (stop, stopped) = tokio::sync::oneshot::channel();
-    let carrier = tokio::spawn(tunnel::carry(link, tun, flows.clone(), stopped));
+    let carrier = tokio::spawn(tunnel::carry(link, exit, tun, flows.clone(), stopped));
     let status = tokio::task::spawn_blocking(move || child.wait()).await.map_err(|e| e.to_string())?.map_err(io)?;
     let _ = stop.send(());
-    carrier.await.map_err(|e| e.to_string())?.map_err(io)?.close().await;
+    if let Some(link) = carrier.await.map_err(|e| e.to_string())?.map_err(io)?.link {
+        link.close().await;
+    }
 
     let flows = flows.lock().unwrap();
     if !quiet && !flows.list.is_empty() {

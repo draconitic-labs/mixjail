@@ -85,26 +85,28 @@ pub fn time_requests(url: &str, body: &str) -> Value {
     const MARK: &str = "\n@@%{http_code} %{time_total}\n";
     let one = ["-sS", "--max-time", "60", "-H", "content-type: application/json", "-d", body, "-w", MARK, url];
     let args: Vec<&str> = std::iter::repeat_n(one, 6).collect::<Vec<_>>().join(&"--next");
-    let out = match curl(&args) {
+    // curl fails if its last request does, so read what the others brought.
+    let out = match Command::new("curl").args(args).output() {
         Ok(out) => out,
-        Err(e) => return json!({ "error": e }),
+        Err(e) => return json!({ "error": format!("curl: {e}") }),
     };
-    let answers: Vec<&str> = out.split("@@").collect();
-    let mut ms = Vec::new();
-    for pair in answers.windows(2) {
-        let good = pair[0].contains("\"result\"") && pair[1].starts_with("200 ");
-        let seconds = pair[1].split_whitespace().nth(1).and_then(|s| s.parse::<f64>().ok());
-        match seconds {
-            Some(s) if good => ms.push((s * 1000.0).round() as u64),
-            _ => return json!({ "error": format!("unexpected answer: {:.200}", pair[0].trim()) }),
-        }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let answers: Vec<&str> = text.split("@@").collect();
+    let ms: Vec<Option<u64>> = answers
+        .windows(2)
+        .map(|pair| {
+            let good = pair[0].contains("\"result\"") && pair[1].starts_with("200 ");
+            let seconds: f64 = pair[1].split_whitespace().nth(1)?.parse().ok()?;
+            good.then_some((seconds * 1000.0).round() as u64)
+        })
+        .collect();
+    let mut later: Vec<u64> = ms.iter().skip(1).flatten().copied().collect();
+    if later.is_empty() {
+        let why = String::from_utf8_lossy(&out.stderr);
+        return json!({ "error": why.lines().next().unwrap_or("no usable answer") });
     }
-    if ms.len() < 2 {
-        return json!({ "error": "no answer" });
-    }
-    let mut later = ms[1..].to_vec();
     later.sort_unstable();
-    json!({ "first": ms[0], "later": later[later.len() / 2] })
+    json!({ "first": ms[0], "later": later[later.len() / 2], "answered": ms.iter().flatten().count() })
 }
 
 fn curl(args: &[&str]) -> Result<String, String> {

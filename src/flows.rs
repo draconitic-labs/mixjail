@@ -3,47 +3,10 @@
 //! Every packet that leaves the jail passes through [`Flows::outbound`], so
 //! the list is what was sent, not what the program says it sent.
 
+use crate::packet::{self, parse, ACK, FIN, ICMP, RST, SYN, TCP, UDP};
 use std::collections::HashMap;
 use std::net::Ipv4Addr;
 use std::time::{Duration, Instant};
-
-const TCP: u8 = 6;
-const UDP: u8 = 17;
-const ICMP: u8 = 1;
-
-/// The fields used here, borrowed from one IPv4 packet.
-struct Packet<'a> {
-    proto: u8,
-    src: Ipv4Addr,
-    dst: Ipv4Addr,
-    sport: u16,
-    dport: u16,
-    tcp_flags: u8,
-    payload: &'a [u8],
-}
-
-fn parse(p: &[u8]) -> Option<Packet<'_>> {
-    let head = usize::from(p.first()? & 0xf) * 4;
-    if p[0] >> 4 != 4 || head < 20 {
-        return None;
-    }
-    let total = usize::from(u16::from_be_bytes([*p.get(2)?, *p.get(3)?])).min(p.len());
-    let body = p.get(head..total)?;
-    let ip = |at: usize| p.get(at..at + 4).map(|b| Ipv4Addr::new(b[0], b[1], b[2], b[3]));
-    let port = |at: usize| body.get(at..at + 2).map(|b| u16::from_be_bytes([b[0], b[1]]));
-    let (proto, src, dst) = (p[9], ip(12)?, ip(16)?);
-    let later_fragment = u16::from_be_bytes([p[6], p[7]]) & 0x1fff != 0;
-    let (sport, dport, tcp_flags, payload) = match proto {
-        _ if later_fragment => return None,
-        TCP => {
-            let data = usize::from(body.get(12)? >> 4) * 4;
-            (port(0)?, port(2)?, *body.get(13)?, body.get(data..)?)
-        }
-        UDP => (port(0)?, port(2)?, 0, body.get(8..)?),
-        _ => (0, 0, 0, body),
-    };
-    Some(Packet { proto, src, dst, sport, dport, tcp_flags, payload })
-}
 
 pub struct Flow {
     pub proto: &'static str,
@@ -57,6 +20,8 @@ pub struct Flow {
     pub connect: Option<Duration>,
     opened: Instant,
     greeting: Option<Vec<u8>>,
+    /// The next byte the program expects, while a TCP connection is open.
+    expects: Option<u32>,
 }
 
 #[derive(Default)]
@@ -82,7 +47,7 @@ impl Flows {
             return false;
         }
         let key = (p.proto, p.sport, p.dst, p.dport);
-        let syn = p.proto == TCP && p.tcp_flags & 0x12 == 0x02;
+        let syn = p.proto == TCP && p.tcp_flags & (SYN | ACK) == SYN;
         let reused_port = syn && self.open.get(&key).is_some_and(|&i| self.list[i].connect.is_some());
         if reused_port {
             self.open.remove(&key);
@@ -98,11 +63,16 @@ impl Flows {
                 connect: None,
                 opened: Instant::now(),
                 greeting: (p.proto == TCP).then(Vec::new),
+                expects: None,
             });
             self.list.len() - 1
         });
         let flow = &mut self.list[i];
         flow.sent += raw.len() as u64;
+        if p.proto == TCP {
+            let open = p.tcp_flags & ACK != 0 && p.tcp_flags & (FIN | RST) == 0;
+            flow.expects = open.then_some(p.ack);
+        }
         // A TLS greeting may take two or three packets. Stop at the first name,
         // or once it is clear that there is none.
         if let Some(seen) = flow.greeting.as_mut().filter(|_| !p.payload.is_empty()) {
@@ -126,7 +96,7 @@ impl Flows {
         if let Some(&i) = self.open.get(&(p.proto, p.dport, p.src, p.sport)) {
             let flow = &mut self.list[i];
             flow.received += raw.len() as u64;
-            if p.proto == TCP && p.tcp_flags & 0x12 == 0x12 {
+            if p.proto == TCP && p.tcp_flags & (SYN | ACK) == SYN | ACK {
                 flow.connect.get_or_insert_with(|| flow.opened.elapsed());
             }
             if p.proto == UDP && p.sport == 53 {
@@ -142,6 +112,21 @@ impl Flows {
         }
         self.unsolicited += 1;
         false
+    }
+
+    /// Resets for every open TCP connection, addressed to the program at `ip`.
+    ///
+    /// The other ends know the old exit's address, so these connections cannot
+    /// continue through a new one. Without a reset the program would wait for
+    /// minutes. A connection that is still being opened goes on by itself.
+    pub fn resets(&mut self, ip: Ipv4Addr) -> Vec<Vec<u8>> {
+        let mut out = Vec::new();
+        for (&(_, sport, dst, dport), &i) in &self.open {
+            if let Some(seq) = self.list[i].expects.take() {
+                out.push(packet::reset((dst, dport), (ip, sport), seq));
+            }
+        }
+        out
     }
 }
 
@@ -291,6 +276,20 @@ mod tests {
         assert!(!f.outbound(&[0x60; 60]));
         assert!(f.list.is_empty());
         assert_eq!(f.refused.values().sum::<u64>(), 7);
+    }
+
+    #[test]
+    fn resets_open_connections_and_no_others() {
+        let mut f = Flows::default();
+        let (me, web) = ((ME, 4000), (WEB, 443));
+        f.outbound(&packet(TCP, me, web, SYN, &[]));
+        assert!(f.resets(ME).is_empty());
+        f.outbound(&packet(TCP, me, web, ACK, &[]));
+        let resets = f.resets(ME);
+        let r = parse(&resets[0]).unwrap();
+        assert_eq!((resets.len(), r.src, r.sport, r.dst, r.dport, r.tcp_flags), (1, WEB, 443, ME, 4000, RST));
+        f.outbound(&packet(TCP, me, web, ACK | FIN, &[]));
+        assert!(f.resets(ME).is_empty());
     }
 
     #[test]
