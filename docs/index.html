@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mixjail: run any Linux program through the Nym mixnet</title>
+<meta name="description" content="mixjail runs a wallet, bot or agent with the Nym mixnet as its only network. The kernel enforces it, so nothing goes around. Free and open source, for Linux.">
+<link rel="canonical" href="https://draconitic-labs.github.io/mixjail/">
+<meta property="og:title" content="mixjail: run any Linux program through the Nym mixnet">
+<meta property="og:description" content="A wallet, bot or agent with the mixnet as its only network. The kernel enforces it.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://draconitic-labs.github.io/mixjail/">
+<meta name="theme-color" content="#0b3a75">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="nav">
+  <div class="container nav__row">
+    <a class="nav__mark" href="#top">mixjail</a>
+    <nav aria-label="Main">
+      <a href="#checks">Checks</a>
+      <a href="#speed">Speed</a>
+      <a href="https://github.com/draconitic-labs/mixjail">Source</a>
+    </nav>
+  </div>
+</header>
+<main id="top">
+  <section class="hero">
+    <div class="container hero__grid">
+      <div class="hero__text">
+        <h1 class="display-s">One way out, and it’s the mixnet</h1>
+        <p class="lead">Run any Linux program with Nym as its only network.</p>
+        <p class="actions">
+          <a class="btn btn--primary" href="https://github.com/draconitic-labs/mixjail/releases/latest/download/mixjail-linux-x86_64">Download for Linux</a>
+          <a class="btn" href="https://github.com/draconitic-labs/mixjail">Read the code</a>
+        </p>
+      </div>
+      <figure class="seen">
+        <div class="fig seen__sheet">
+          <div class="seen__half">
+            <code>curl api.ipify.org</code>
+            <p class="seen__ip">3.42.157.19</p>
+            <p class="seen__who">your own address</p>
+          </div>
+          <div class="seen__half seen__half--in">
+            <code>mixjail run -- curl api.ipify.org</code>
+            <p class="seen__ip">206.206.78.99</p>
+            <p class="seen__who">a mixnet exit</p>
+          </div>
+        </div>
+        <figcaption>What the server saw, on a GitHub machine on 28 December 2026.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="band" id="checks">
+    <div class="container">
+      <div class="head head--split">
+        <h2>Seven ways around it, all shut</h2>
+        <p class="lead">Each attempt has to work outside the jail to count.</p>
+      </div>
+      <div class="scroll" tabindex="0" role="region" aria-label="Attempts to get around the mixnet">
+      <table class="register">
+        <thead><tr><th scope="col">Attempt</th><th scope="col">Outside the jail</th><th scope="col">In the jail</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">A service on this machine, over loopback</th><td>connected</td><td>refused</td></tr>
+          <tr><th scope="row">This machine’s address on the local network</th><td>connected</td><td>timed out</td></tr>
+          <tr><th scope="row">A host process, by abstract Unix socket</th><td>connected</td><td>refused</td></tr>
+          <tr><th scope="row">The host’s DNS, D-Bus and Docker sockets</th><td>connected</td><td>not there</td></tr>
+          <tr><th scope="row">Binding to the physical network card</th><td>bound</td><td>no such device</td></tr>
+          <tr><th scope="row">UDP to a STUN server</th><td>saw the real address</td><td>saw the exit</td></tr>
+          <tr><th scope="row">A child process with an empty environment</th><td>saw the real address</td><td>saw the exit</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="statement">
+    <div class="container">
+      <p class="statement__line">The kernel does the enforcing. If the mixnet drops, the program is offline.</p>
+      <p class="statement__more">Inside, the only network interface is a tunnel into the mixnet. There is no proxy setting to forget, and it does not need root.</p>
+    </div>
+  </section>
+
+  <section class="agent">
+    <div class="container agent__grid">
+      <figure class="fig session">
+        <pre tabindex="0" aria-label="Terminal session"><code><b>$ mixjail run -- python register_agent.py</b>
+new wallet:   0x6F8aAFD64BD46b8151d8
+              CD7E2b591d14FC681Ef4
+agent id:     3470
+block:        151157640
+gas price:    0 wei, paid by the wallet</code></pre>
+      </figure>
+      <div class="agent__text">
+        <h2>An unchanged BNB agent, registered</h2>
+        <p>BNB Chain’s Agent SDK is Python, out of reach for browser mixnet libraries. This script has no Nym code in it, and its new wallet has no gas.</p>
+        <p><a href="https://testnet.bscscan.com/tx/0xe4a1c262576ba6cd9ebd524ae79c4ef45c905b8d424db91f1731c6a0749ead37">See the transaction on BscScan</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="speed" id="speed">
+    <div class="container">
+      <div class="head">
+        <h2>What privacy costs in time</h2>
+        <p class="lead">Median reply on an open connection.</p>
+      </div>
+      <!-- latency -->
+      <dl class="dims">
+        <div style="--share:100"><dt>BSC testnet, latest block</dt><dd class="dim"></dd><dd class="num">2,586 ms</dd><dd class="was">104 ms direct</dd></div>
+        <div style="--share:56"><dt>BSC testnet, agent registry</dt><dd class="dim"></dd><dd class="num">1,448 ms</dd><dd class="was">115 ms direct</dd></div>
+        <div style="--share:37"><dt>BSC mainnet, account balance</dt><dd class="dim"></dd><dd class="num">954 ms</dd><dd class="was">60 ms direct</dd></div>
+        <div style="--share:52"><dt>opBNB, latest block</dt><dd class="dim"></dd><dd class="num">1,338 ms</dd><dd class="was">71 ms direct</dd></div>
+        <div style="--share:45"><dt>MegaFuel gas sponsor</dt><dd class="dim"></dd><dd class="num">1,173 ms</dd><dd class="was">140 ms direct</dd></div>
+      </dl>
+      <!-- /latency -->
+      <p class="speed__first">Opening a connection takes longer: 7.5 to 11.8 seconds in the same run.</p>
+    </div>
+  </section>
+
+  <section class="band limits">
+    <div class="container limits__grid">
+      <h2>What it won’t hide</h2>
+      <ul class="rows">
+        <li><h3>What you sign</h3><p>Transactions from one account stay linked on the chain.</p></li>
+        <li><h3>Where you connect</h3><p>The exit sees each destination. Use HTTPS, as you would anywhere.</p></li>
+        <li><h3>A hostile program</h3><p>It is for programs that leak by accident. One that wants out can still write files.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="get" id="get">
+    <div class="container get__grid">
+      <h2>Three lines to try it</h2>
+      <div class="fig get__sheet">
+        <pre tabindex="0" aria-label="Install commands"><code>curl -LO https://github.com/draconitic-labs/mixjail/\
+releases/latest/download/mixjail-linux-x86_64
+chmod +x mixjail-linux-x86_64
+./mixjail-linux-x86_64 run -- curl https://api.ipify.org</code></pre>
+        <p>For 64-bit Linux 5.11 or later with glibc 2.39. Ubuntu needs <a href="https://github.com/draconitic-labs/mixjail#ubuntu">one setting</a> first. <a href="https://github.com/draconitic-labs/mixjail/actions/workflows/check.yml">Every change is tested on the live mixnet.</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="foot">
+  <div class="container">
+    <p>mixjail is free software from <a href="https://draconitic.com">Draconitic Labs</a>, under the <a href="https://github.com/draconitic-labs/mixjail/blob/main/LICENSE">Apache 2.0 licence</a>. It is built on <a href="https://nym.com/docs/developers/rust">Nym’s Rust SDK</a> and is not a Nym product. Questions go to <a href="mailto:support@draconitic.com">support@draconitic.com</a>.</p>
+  </div>
+</footer>
+</body>
+</html>
