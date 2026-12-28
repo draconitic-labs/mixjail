@@ -1,0 +1,17 @@
+# mixjail
+
+> A free, open-source Linux command-line tool that runs any program with the Nym mixnet as its only network. The program runs in a network namespace whose one interface, apart from loopback, is a tunnel into the mixnet. If the mixnet drops, the program is offline. No root and no code changes.
+
+Use it for wallets, bots, agents and scripts in any language whose provider should not see their IP address. It hides where a program connects from, not what it signs, and it is not a sandbox for hostile code.
+
+- `mixjail run -- PROGRAM`: run a program through the mixnet
+- `mixjail report [-- PROGRAM]`: write a Routing Report (flows, source address, bypass attempts, latency) and exit with 1 if a check fails
+- `--exit ADDRESS`: use a particular Nym exit
+
+## Links
+
+- [Source and README](https://github.com/draconitic-labs/mixjail)
+- [Download, 64-bit Linux, glibc 2.39 or later](https://github.com/draconitic-labs/mixjail/releases/latest/download/mixjail-linux-x86_64)
+- [A routing report](https://draconitic-labs.github.io/mixjail/routing-report.md)
+- [BNB Agent SDK example](https://github.com/draconitic-labs/mixjail/blob/main/examples/register_agent.py)
+- [Video, under two minutes](https://draconitic-labs.github.io/mixjail/pitch.html)
