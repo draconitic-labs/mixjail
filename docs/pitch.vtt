@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.978
+When a wallet, a bot or an agent talks to BNB Chain, its provider can see which internet address goes with which account.
+
+00:00:07.678 --> 00:00:10.747
+Mixnet libraries fix that for JavaScript.
+
+00:00:10.747 --> 00:00:13.741
+But BNB Chain's own agent SDK is Python.
+
+00:00:13.741 --> 00:00:21.601
+And no check inside a program sees everything its child processes, its DNS lookups or its UDP packets do.
+
+00:00:22.301 --> 00:00:24.963
+mixjail puts the wall outside the program.
+
+00:00:24.963 --> 00:00:31.110
+It runs any Linux program in a network namespace, and the only way out of that is the Nym mixnet.
+
+00:00:31.110 --> 00:00:32.567
+The kernel enforces it.
+
+00:00:32.567 --> 00:00:36.053
+There is no root, and nothing to change in the program.
+
+00:00:36.753 --> 00:00:40.008
+Here is a session, recorded on a GitHub machine.
+
+00:00:40.008 --> 00:00:44.483
+Without the jail, the echo service sees the machine's own address.
+
+00:00:44.483 --> 00:00:46.857
+In the jail, it sees a mixnet exit.
+
+00:00:47.557 --> 00:00:53.174
+This script registers an agent identity on BSC testnet, with the agent SDK as it comes.
+
+00:00:53.174 --> 00:00:57.630
+The wallet is new and empty, and the MegaFuel paymaster pays the gas.
+
+00:00:57.630 --> 00:01:00.923
+Every connection it opened went through the mixnet.
+
+00:01:01.623 --> 00:01:05.296
+mixjail report then tries seven ways around the mixnet.
+
+00:01:05.296 --> 00:01:11.707
+Each one has to work outside the jail, because otherwise its failure inside would prove nothing.
+
+00:01:11.707 --> 00:01:13.710
+Inside, all seven are blocked.
+
+00:01:13.710 --> 00:01:17.116
+And when the mixnet is cut, the program is offline.
+
+00:01:17.816 --> 00:01:18.969
+Privacy costs time.
+
+00:01:18.969 --> 00:01:26.676
+In this run, opening a connection took three to five seconds, and replies after that took between half a second and one second.
+
+00:01:27.376 --> 00:01:33.097
+The same command writes Nym's routing report, and it fails your build if anything gets around.
+
+00:01:33.097 --> 00:01:35.714
+It runs on every change to this repository.
+
+00:01:36.414 --> 00:01:42.850
+mixjail does not hide what you sign, and it is for programs that leak by accident, not hostile ones.
+
+00:01:42.850 --> 00:01:46.841
+It is free and open source, and you can try it in three lines.

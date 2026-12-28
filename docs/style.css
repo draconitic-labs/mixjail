@@ -86,6 +86,9 @@ main a:not(.btn):hover, .foot a:hover { text-decoration-color: transparent; }
 .get__sheet pre { padding-bottom: var(--space-md); line-height: 2; }
 .get__sheet p { margin-top: var(--space-md); color: var(--color-ink-2); }
 
+.film { padding-block: var(--space-xl) var(--space-2xl); }
+.film video { width: min(100%, calc((100dvh - 180px) * 16 / 9)); margin-inline: auto; }
+
 .foot { border-top: var(--rule-hair) solid var(--color-rule); padding-block: var(--space-2xl); }
 .foot p { max-width: 75ch; color: var(--color-ink-2); }
 
