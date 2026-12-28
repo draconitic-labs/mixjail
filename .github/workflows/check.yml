@@ -1,0 +1,47 @@
+name: check
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  jail:
+    # The jail alone, sealed: no mixnet, so every packet must stay inside.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: cargo clippy --no-default-features --all-targets -- -D warnings
+      - run: cargo test --no-default-features
+      - run: cargo build --no-default-features && tests/sealed.sh target/debug/mixjail
+  report:
+    # The real thing, on a machine whose address is nobody's.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - run: sudo apt-get update && sudo apt-get install -y protobuf-compiler pkg-config libssl-dev
+      - run: cargo build --release --locked
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q bnbagent==0.5.1
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: target/release/mixjail report --show-address -- python examples/register_agent.py
+        timeout-minutes: 20
+      - if: always()
+        run: cat report/routing-report.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: routing-report
+          path: report/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mixjail-linux-x86_64
+          path: target/release/mixjail
