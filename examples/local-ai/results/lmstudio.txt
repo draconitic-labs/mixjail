@@ -1,0 +1,10 @@
+
+| Destination | Port | Connections | Sent | Received | Route |
+|---|---|---|---|---|---|
+| DNS, at 1.1.1.1 | 53 UDP | 9 | 0.6 kB | 1.1 kB | mixnet |
+| extensions.lmstudio.ai | 443 TCP | 15 | 220.6 kB | 3999.1 kB | mixnet |
+| lmstudio.ai | 443 TCP | 3 | 3.7 kB | 21.1 kB | mixnet |
+| redirector.gvt1.com | 443 TCP | 2 | 6.6 kB | 23.1 kB | mixnet |
+| rr2---sn-aigzrn76.gvt1.com | 443 TCP | 2 | 6.0 kB | 11.5 kB | mixnet |
+| rr2---sn-aigzrn76.gvt1.com | 443 UDP | 1 | 37.1 kB | 508.9 kB | mixnet |
+| versions-prod.lmstudio.ai | 443 TCP | 3 | 4.2 kB | 6.6 kB | mixnet |

@@ -1,0 +1,6 @@
+
+
+| Destination | Port | Connections | Sent | Received | Route |
+|---|---|---|---|---|---|
+| DNS, at 1.1.1.1 | 53 UDP | 1 | 0.1 kB | 0.2 kB | mixnet |
+| ollama.com | 443 TCP | 2 | 7.6 kB | 33.6 kB | mixnet |

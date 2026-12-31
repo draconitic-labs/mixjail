@@ -1,0 +1,11 @@
+
+| Destination | Port | Connections | Sent | Received | Route |
+|---|---|---|---|---|---|
+| DNS, at 1.1.1.1 | 53 UDP | 7 | 0.5 kB | 1.1 kB | mixnet |
+| app.posthog.com | 443 TCP | 16 | 6.8 kB | 13.9 kB | mixnet |
+| cdn.anythingllm.com | 443 TCP | 3 | 204.5 kB | 4377.9 kB | mixnet |
+| models.dev | 443 TCP | 2 | 1.2 kB | 3.2 kB | mixnet |
+| raw.githubusercontent.com | 443 TCP | 4 | 27.2 kB | 457.6 kB | mixnet |
+| redirector.gvt1.com | 443 TCP | 2 | 7.8 kB | 20.5 kB | mixnet |
+| rr2---sn-4g5ednrz.gvt1.com | 443 TCP | 2 | 5.3 kB | 12.6 kB | mixnet |
+| rr2---sn-4g5ednrz.gvt1.com | 443 UDP | 1 | 45.0 kB | 599.9 kB | mixnet |

@@ -35,9 +35,10 @@ pip install bnbagent
 mixjail run -- python examples/register_agent.py
 ```
 
-## Checking a wallet
+## Checking other programs
 
-[`examples/monero-wallets`](examples/monero-wallets) runs three Monero programs with and without a proxy and shows whether anything goes around it.
+- [`examples/monero-wallets`](examples/monero-wallets) runs three Monero programs with and without a proxy and shows whether anything goes around it.
+- [`examples/local-ai`](examples/local-ai) lists the servers that five programs for running language models contact when they start.
 
 ## Install
 
