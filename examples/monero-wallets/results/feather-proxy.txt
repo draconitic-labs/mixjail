@@ -1,0 +1,7 @@
+
+| Destination | Port | Connections | Sent | Received | Route |
+|---|---|---|---|---|---|
+| 8.8.8.8 | 0 ICMP | 1 | 0.2 kB | 0.0 kB | mixnet |
+| 9.9.9.9 | 0 ICMP | 1 | 0.1 kB | 0.0 kB | mixnet |
+| DNS, at 8.8.8.8 | 53 UDP | 3 | 0.2 kB | 0.3 kB | mixnet |
+| DNS, at 9.9.9.9 | 53 UDP | 22 | 1.5 kB | 1.3 kB | mixnet |

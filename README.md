@@ -35,6 +35,10 @@ pip install bnbagent
 mixjail run -- python examples/register_agent.py
 ```
 
+## Checking a wallet
+
+[`examples/monero-wallets`](examples/monero-wallets) runs three Monero programs with and without a proxy and shows whether anything goes around it.
+
 ## Install
 
 Download `mixjail-linux-x86_64` from the [latest release](https://github.com/draconitic-labs/mixjail/releases/latest) (it needs glibc 2.39 or later), or build it:

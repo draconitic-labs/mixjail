@@ -1,0 +1,24 @@
+mixjail: trying again: the exit does not answer
+Height: 1/3840196 (0.0%) on mainnet, not mining, net hash 0 H/s, v1, 7(out)+0(in) connections, uptime 0d 0h 1m 34s
+
+| Destination | Port | Connections | Sent | Received | Route |
+|---|---|---|---|---|---|
+| 1.1.1.1 | 0 ICMP | 1 | 0.8 kB | 0.0 kB | mixnet |
+| 134.199.133.53 | 18080 TCP | 2 | 15.4 kB | 295.7 kB | mixnet |
+| 134.199.229.106 | 18080 TCP | 2 | 32.4 kB | 636.5 kB | mixnet |
+| 136.56.38.209 | 18080 TCP | 1 | 0.6 kB | 0.3 kB | mixnet |
+| 14.1.28.250 | 18080 TCP | 2 | 34.4 kB | 715.9 kB | mixnet |
+| 141.98.100.150 | 17557 TCP | 1 | 1.6 kB | 19.1 kB | mixnet |
+| 143.110.241.71 | 18080 TCP | 1 | 1.0 kB | 9.1 kB | mixnet |
+| 143.202.155.18 | 18080 TCP | 2 | 28.2 kB | 568.6 kB | mixnet |
+| 174.160.2.27 | 18080 TCP | 1 | 1.8 kB | 16.7 kB | mixnet |
+| 176.9.0.187 | 18080 TCP | 1 | 0.5 kB | 0.2 kB | mixnet |
+| 192.99.8.110 | 18080 TCP | 1 | 1.4 kB | 18.3 kB | mixnet |
+| 209.97.134.239 | 18080 TCP | 1 | 0.6 kB | 1.2 kB | mixnet |
+| 64.225.42.191 | 18080 TCP | 2 | 26.4 kB | 495.2 kB | mixnet |
+| 79.117.113.87 | 18080 TCP | 1 | 0.3 kB | 0.0 kB | mixnet |
+| 81.245.216.98 | 18080 TCP | 2 | 22.4 kB | 437.4 kB | mixnet |
+| 84.2.103.95 | 18080 TCP | 1 | 0.8 kB | 0.3 kB | mixnet |
+| 92.113.214.66 | 18480 TCP | 1 | 0.3 kB | 0.0 kB | mixnet |
+| DNS, at 1.1.1.1 | 53 TCP | 12 | 6.3 kB | 37.4 kB | mixnet |
+| DNS, at 1.1.1.1 | 53 UDP | 48 | 3.3 kB | 15.3 kB | mixnet |

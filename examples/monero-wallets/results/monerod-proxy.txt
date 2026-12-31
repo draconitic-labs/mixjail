@@ -1,0 +1,20 @@
+Height: 1001/3840196 (0.0%) on mainnet, not mining, net hash 1.13 kH/s, v1, 4(out)+0(in) connections, uptime 0d 0h 1m 32s
+
+| Destination | Port | Connections | Sent | Received | Route |
+|---|---|---|---|---|---|
+| 109.70.112.101 | 18080 TCP | 1 | 27.4 kB | 459.1 kB | mixnet |
+| 136.56.77.154 | 18080 TCP | 1 | 1.6 kB | 21.7 kB | mixnet |
+| 161.35.131.42 | 18080 TCP | 1 | 42.0 kB | 803.8 kB | mixnet |
+| 167.114.173.14 | 18080 TCP | 1 | 17.3 kB | 345.5 kB | mixnet |
+| 2.29.253.155 | 18080 TCP | 1 | 51.8 kB | 562.3 kB | mixnet |
+| 204.8.15.5 | 18080 TCP | 1 | 42.8 kB | 931.3 kB | mixnet |
+| 209.250.251.120 | 18080 TCP | 1 | 86.2 kB | 945.5 kB | mixnet |
+| 209.97.154.0 | 18080 TCP | 1 | 0.7 kB | 0.3 kB | mixnet |
+| 23.137.57.100 | 18080 TCP | 1 | 22.6 kB | 402.8 kB | mixnet |
+| 34.18.22.59 | 18080 TCP | 1 | 0.8 kB | 0.3 kB | mixnet |
+| 34.38.112.201 | 18080 TCP | 2 | 1.7 kB | 18.0 kB | mixnet |
+| 5.104.84.64 | 18080 TCP | 1 | 1.4 kB | 19.3 kB | mixnet |
+| 64.32.38.246 | 18080 TCP | 1 | 1.8 kB | 22.6 kB | mixnet |
+| 84.180.233.25 | 18080 TCP | 1 | 0.8 kB | 0.5 kB | mixnet |
+| 88.97.18.142 | 18080 TCP | 1 | 0.8 kB | 0.4 kB | mixnet |
+| 92.117.25.185 | 18080 TCP | 1 | 31.6 kB | 636.7 kB | mixnet |

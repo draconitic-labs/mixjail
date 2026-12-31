@@ -1,0 +1,6 @@
+feather-direct: 2 servers: node.monerodevs.org, ws.featherwallet.org
+monerod-direct: 16 servers
+wallet-cli-direct: 1 servers: xmr-node.cakewallet.com
+feather-proxy: 0 servers, around the proxy: nothing
+monerod-proxy: 16 servers, around the proxy: nothing
+wallet-cli-proxy: 1 servers, around the proxy: nothing

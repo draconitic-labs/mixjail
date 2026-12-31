@@ -1,0 +1,9 @@
+You are strongly encouraged to connect to the Monero network using your own daemon
+If you or someone you trust are operating this daemon, you can use --trusted-daemon
+Starting refresh...
+Height 3784001 / 3840197Height 3794000 / 3840197Height 3803997 / 3840197Height 3813994 / 3840197Height 3813995 / 3840197
+| Destination | Port | Connections | Sent | Received | Route |
+|---|---|---|---|---|---|
+| 1.1.1.1 | 0 ICMP | 1 | 0.1 kB | 0.0 kB | mixnet |
+| DNS, at 1.1.1.1 | 53 UDP | 1 | 0.1 kB | 0.2 kB | mixnet |
+| xmr-node.cakewallet.com | 18081 TCP | 1 | 146.0 kB | 3157.5 kB | mixnet |

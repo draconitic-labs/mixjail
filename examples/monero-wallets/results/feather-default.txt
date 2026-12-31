@@ -1,0 +1,10 @@
+
+| Destination | Port | Connections | Sent | Received | Route |
+|---|---|---|---|---|---|
+| 170.117.192.249 | 420 TCP | 1 | 0.1 kB | 0.0 kB | mixnet |
+| 45.83.104.137 | 9600 TCP | 1 | 0.1 kB | 0.0 kB | mixnet |
+| 64.65.1.22 | 443 TCP | 1 | 0.7 kB | 0.0 kB | mixnet |
+| 82.153.138.57 | 9007 TCP | 1 | 0.7 kB | 0.0 kB | mixnet |
+| DNS, at 1.1.1.1 | 53 UDP | 1 | 0.1 kB | 0.1 kB | mixnet |
+| www.izwhymxqqlfbcpib5.com | 9000 TCP | 1 | 91.6 kB | 1030.5 kB | mixnet |
+| xmr.stormycloud.org | 18089 TCP | 1 | 15.0 kB | 364.8 kB | mixnet |
